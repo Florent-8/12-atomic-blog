@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, memo, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { faker } from "@faker-js/faker";
-import { use } from "react";
+// import { use } from "react";
+// import Test from "./Test";
 
 function createRandomPost() {
   return {
@@ -29,13 +30,13 @@ function App() {
         )
       : posts;
 
-  function handleAddPost(post) {
+  const handleAddPost = useCallback(function handleAddPost(post) {
     setPosts((posts) => [post, ...posts]);
-  }
+  }, []);
 
-  function handleClearPosts() {
+  const handleClearPosts = useCallback(function handleClearPosts() {
     setPosts([]);
-  }
+  }, []);
 
   // Whenever `isFakeDark` changes, we toggle the `fake-dark-mode` class on the HTML element (see in "Elements" dev tool).
   useEffect(
@@ -45,16 +46,19 @@ function App() {
     [isFakeDark]
   );
 
+
+  const value = useMemo(() => ({
+    posts: searchedPosts,
+    onAddPost: handleAddPost,
+    onClearPosts: handleClearPosts,
+    searchQuery,
+    setSearchQuery,
+  }), [searchedPosts, searchQuery, handleAddPost, handleClearPosts]);
+
   return (
     //Provide value to child components
     <PostContext.Provider
-      value={{
-        posts: searchedPosts,
-        onAddPost: handleAddPost,
-        onClearPosts: handleClearPosts,
-        searchQuery,
-        setSearchQuery,
-      }}
+      value={value}
     >
       <section>
         <button
@@ -66,7 +70,7 @@ function App() {
 
         <Header />
         <Main />
-        <Archive/>
+        <Archive />
         <Footer />
       </section>
     </PostContext.Provider>
@@ -106,14 +110,14 @@ function Results() {
   return <p>🚀 {posts.length} atomic posts found</p>;
 }
 
-function Main() {
+const Main = memo(function Main() {
   return (
     <main>
-      <FormAddPost  />
+      <FormAddPost />
       <Posts />
     </main>
   );
-}
+})
 
 function Posts() {
   return (
@@ -156,14 +160,17 @@ function FormAddPost() {
 function List() {
   const { posts } = useContext(PostContext);
   return (
-    <ul>
-      {posts.map((post, i) => (
-        <li key={i}>
-          <h3>{post.title}</h3>
-          <p>{post.body}</p>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul>
+        {posts.map((post, i) => (
+          <li key={i}>
+            <h3>{post.title}</h3>
+            <p>{post.body}</p>
+          </li>
+        ))}
+      </ul>
+      {/* <Test /> */}
+    </>
   );
 }
 
@@ -201,10 +208,12 @@ function Archive() {
 }
 
 function Footer() {
-  return <footer>
-    {/* <List /> */}
-    &copy; by The Atomic Blog ✌️
-    </footer>;
+  return (
+    <footer>
+      {/* <List /> */}
+      &copy; by The Atomic Blog ✌️
+    </footer>
+  );
 }
 
 export default App;
